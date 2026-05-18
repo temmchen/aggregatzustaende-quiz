@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aggregatzustände – Lernen & Quiz</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --bg-soft: #1e293b;
+    --card: #1e293b;
+    --card-2: #334155;
+    --text: #e2e8f0;
+    --text-muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-2: #818cf8;
+    --border: #334155;
+    --fest: #3b82f6;
+    --fluessig: #06b6d4;
+    --gas: #fbbf24;
+    --plasma: #a855f7;
+    --ok: #22c55e;
+    --err: #ef4444;
+    --shadow: 0 8px 32px rgba(0,0,0,0.35);
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #f1f5f9;
+      --bg-soft: #ffffff;
+      --card: #ffffff;
+      --card-2: #f8fafc;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --border: #e2e8f0;
+      --shadow: 0 4px 20px rgba(15,23,42,0.08);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.55;
+  }
+  header {
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: white;
+    padding: 28px 20px;
+    text-align: center;
+    box-shadow: var(--shadow);
+  }
+  header h1 { margin: 0 0 6px; font-size: clamp(1.4rem, 4vw, 2rem); }
+  header p { margin: 0; opacity: 0.9; font-size: 0.95rem; }
+  .tabs {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    padding: 16px;
+    flex-wrap: wrap;
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    z-index: 10;
+    border-bottom: 1px solid var(--border);
+  }
+  .tab-btn {
+    background: var(--card);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 10px 18px;
+    border-radius: 999px;
+    cursor: pointer;
+    font-size: 0.95rem;
+    font-weight: 500;
+    transition: all 0.2s;
+  }
+  .tab-btn:hover { background: var(--card-2); }
+  .tab-btn.active {
+    background: var(--accent);
+    color: white;
+    border-color: var(--accent);
+  }
+  main {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 20px;
+  }
+  .tab { display: none; }
+  .tab.active { display: block; animation: fadeIn 0.3s; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  /* === Lernteil === */
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 18px;
+    margin-bottom: 28px;
+  }
+  .state-card {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 22px;
+    box-shadow: var(--shadow);
+    border-top: 6px solid var(--accent);
+    transition: transform 0.2s;
+  }
+  .state-card:hover { transform: translateY(-3px); }
+  .state-card.fest { border-top-color: var(--fest); }
+  .state-card.fluessig { border-top-color: var(--fluessig); }
+  .state-card.gas { border-top-color: var(--gas); }
+  .state-card.plasma { border-top-color: var(--plasma); }
+  .state-card h2 {
+    margin: 0 0 8px;
+    font-size: 1.4rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .state-card .desc { color: var(--text-muted); margin: 0 0 14px; }
+  .state-card ul { margin: 0; padding-left: 18px; }
+  .state-card ul li { margin-bottom: 4px; font-size: 0.95rem; }
+  .state-card .examples {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--border);
+    font-size: 0.9rem;
+    color: var(--text-muted);
+  }
+
+  /* Particle animation */
+  .particles {
+    height: 70px;
+    margin: 10px 0;
+    border-radius: 10px;
+    background: var(--card-2);
+    position: relative;
+    overflow: hidden;
+  }
+  .particle {
+    position: absolute;
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+  .fest .particle { background: var(--fest); animation: vibrate 0.6s infinite alternate; }
+  .fluessig .particle { background: var(--fluessig); animation: flow 4s infinite linear; }
+  .gas .particle { background: var(--gas); animation: zoom 2.5s infinite linear; }
+  .plasma .particle { background: var(--plasma); animation: zoom 1.2s infinite linear; box-shadow: 0 0 8px var(--plasma); }
+
+  @keyframes vibrate {
+    0% { transform: translate(0, 0); }
+    100% { transform: translate(2px, 2px); }
+  }
+  @keyframes flow {
+    0% { transform: translate(0, 0); }
+    25% { transform: translate(20px, -8px); }
+    50% { transform: translate(40px, 5px); }
+    75% { transform: translate(20px, 10px); }
+    100% { transform: translate(0, 0); }
+  }
+  @keyframes zoom {
+    0% { transform: translate(0, 0); }
+    25% { transform: translate(60px, -20px); }
+    50% { transform: translate(120px, 15px); }
+    75% { transform: translate(40px, 25px); }
+    100% { transform: translate(0, 0); }
+  }
+
+  /* Übergänge */
+  .transitions {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 22px;
+    box-shadow: var(--shadow);
+    margin-bottom: 20px;
+  }
+  .transitions h2 { margin-top: 0; }
+  .transition-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+    margin-top: 14px;
+  }
+  .transition-item {
+    background: var(--card-2);
+    padding: 14px;
+    border-radius: 10px;
+    font-size: 0.95rem;
+  }
+  .transition-item .arrow {
+    font-weight: 600;
+    color: var(--accent);
+    display: block;
+    margin-bottom: 4px;
+  }
+  .transition-item .name { color: var(--text); font-weight: 600; }
+  .transition-item .ex { color: var(--text-muted); font-size: 0.85rem; display: block; margin-top: 4px; }
+
+  /* === Quiz === */
+  .quiz-intro, .quiz-area, .result-area {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 26px;
+    box-shadow: var(--shadow);
+  }
+  .quiz-intro { text-align: center; }
+  .quiz-intro h2 { margin-top: 0; }
+  .progress-bar {
+    width: 100%;
+    height: 10px;
+    background: var(--card-2);
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 18px;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    transition: width 0.3s;
+  }
+  .q-number {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    margin-bottom: 6px;
+  }
+  .q-text {
+    font-size: 1.2rem;
+    margin: 0 0 18px;
+    font-weight: 500;
+  }
+  .options {
+    display: grid;
+    gap: 10px;
+  }
+  .option {
+    background: var(--card-2);
+    color: var(--text);
+    border: 2px solid var(--border);
+    padding: 14px 16px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 1rem;
+    text-align: left;
+    transition: all 0.15s;
+    font-family: inherit;
+  }
+  .option:hover { border-color: var(--accent); transform: translateX(3px); }
+  .option.selected {
+    background: var(--accent);
+    color: white;
+    border-color: var(--accent);
+  }
+  .quiz-controls {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 20px;
+    flex-wrap: wrap;
+  }
+  .btn {
+    background: var(--accent);
+    color: white;
+    border: none;
+    padding: 12px 22px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 1rem;
+    font-weight: 600;
+    font-family: inherit;
+    transition: all 0.15s;
+  }
+  .btn:hover:not(:disabled) { filter: brightness(1.1); transform: translateY(-1px); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn.secondary {
+    background: var(--card-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn.big {
+    font-size: 1.1rem;
+    padding: 14px 28px;
+  }
+
+  /* === Auswertung === */
+  .score-banner {
+    text-align: center;
+    padding: 24px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: white;
+    margin-bottom: 22px;
+  }
+  .score-banner .big-score {
+    font-size: 2.4rem;
+    font-weight: 700;
+    margin: 6px 0;
+  }
+  .score-banner .smiley { font-size: 2rem; }
+  .result-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 14px;
+    background: var(--card);
+  }
+  .result-table th, .result-table td {
+    padding: 10px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+    font-size: 0.92rem;
+  }
+  .result-table th {
+    background: var(--card-2);
+    font-weight: 600;
+  }
+  .result-table tr.correct td { background: rgba(34, 197, 94, 0.06); }
+  .result-table tr.wrong td { background: rgba(239, 68, 68, 0.06); }
+  .ok-icon { color: var(--ok); font-weight: 700; }
+  .err-icon { color: var(--err); font-weight: 700; }
+  .explain {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    font-style: italic;
+    margin-top: 4px;
+  }
+  .actions-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  /* Mobile */
+  @media (max-width: 600px) {
+    .tab-btn { padding: 8px 14px; font-size: 0.88rem; }
+    .q-text { font-size: 1.05rem; }
+    .result-table th, .result-table td { font-size: 0.82rem; padding: 8px 6px; }
+  }
+
+  /* Print */
+  @media print {
+    header, .tabs, .actions-row, .btn { display: none !important; }
+    body { background: white; color: black; }
+    .tab { display: block !important; }
+    #tab-lernen, #tab-quiz { display: none !important; }
+    .result-area, .score-banner { box-shadow: none; border: 1px solid #333; }
+    .result-table tr.correct td { background: #e7f7ec !important; -webkit-print-color-adjust: exact; }
+    .result-table tr.wrong td { background: #fbe9e9 !important; -webkit-print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🧪 Aggregatzustände – Lernen & Quiz</h1>
+  <p>Interaktive Lerneinheit für die Sekundarstufe</p>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button class="tab-btn active" data-tab="lernen">📘 Lernen</button>
+  <button class="tab-btn" data-tab="quiz">🎯 Quiz</button>
+  <button class="tab-btn" data-tab="auswertung" id="tab-btn-result" style="display:none;">📊 Auswertung</button>
+</nav>
+
+<main>
+
+<!-- === Tab 1: Lernen === -->
+<section class="tab active" id="tab-lernen">
+
+  <div class="cards">
+    <article class="state-card fest">
+      <h2>🧊 Fest</h2>
+      <div class="particles" aria-hidden="true">
+        <div class="particle" style="left:15%;top:15%"></div>
+        <div class="particle" style="left:35%;top:15%"></div>
+        <div class="particle" style="left:55%;top:15%"></div>
+        <div class="particle" style="left:75%;top:15%"></div>
+        <div class="particle" style="left:15%;top:45%"></div>
+        <div class="particle" style="left:35%;top:45%"></div>
+        <div class="particle" style="left:55%;top:45%"></div>
+        <div class="particle" style="left:75%;top:45%"></div>
+      </div>
+      <p class="desc">Die Teilchen sitzen dicht beieinander und schwingen nur an ihrem Platz.</p>
+      <ul>
+        <li><strong>Form:</strong> eigene, feste Form</li>
+        <li><strong>Volumen:</strong> festes Volumen</li>
+        <li><strong>Teilchen:</strong> in einem Gitter geordnet</li>
+        <li><strong>Bewegung:</strong> nur Schwingen</li>
+      </ul>
+      <div class="examples">Beispiele: Eis, Stein, Holz, Eisen, Salzkristall</div>
+    </article>
+
+    <article class="state-card fluessig">
+      <h2>💧 Flüssig</h2>
+      <div class="particles" aria-hidden="true">
+        <div class="particle" style="left:10%;top:30%"></div>
+        <div class="particle" style="left:30%;top:50%"></div>
+        <div class="particle" style="left:50%;top:25%"></div>
+        <div class="particle" style="left:70%;top:45%"></div>
+        <div class="particle" style="left:25%;top:15%"></div>
+        <div class="particle" style="left:60%;top:55%"></div>
+      </div>
+      <p class="desc">Die Teilchen sind nah beieinander, können aber aneinander vorbeigleiten.</p>
+      <ul>
+        <li><strong>Form:</strong> nimmt die Form des Gefäßes an</li>
+        <li><strong>Volumen:</strong> festes Volumen</li>
+        <li><strong>Teilchen:</strong> ungeordnet, aber dicht</li>
+        <li><strong>Bewegung:</strong> gleiten aneinander vorbei</li>
+      </ul>
+      <div class="examples">Beispiele: Wasser, Honig, Öl, Quecksilber, Milch</div>
+    </article>
+
+    <article class="state-card gas">
+      <h2>💨 Gasförmig</h2>
+      <div class="particles" aria-hidden="true">
+        <div class="particle" style="left:10%;top:20%"></div>
+        <div class="particle" style="left:50%;top:50%"></div>
+        <div class="particle" style="left:80%;top:30%"></div>
+        <div class="particle" style="left:30%;top:60%"></div>
+      </div>
+      <p class="desc">Die Teilchen fliegen frei und schnell durch den ganzen Raum.</p>
+      <ul>
+        <li><strong>Form:</strong> füllt den Raum vollständig aus</li>
+        <li><strong>Volumen:</strong> kein festes Volumen</li>
+        <li><strong>Teilchen:</strong> weit voneinander entfernt</li>
+        <li><strong>Bewegung:</strong> schnell und frei</li>
+      </ul>
+      <div class="examples">Beispiele: Wasserdampf, Luft, Sauerstoff, Wasserstoff, Helium</div>
+    </article>
+
+    <article class="state-card plasma">
+      <h2>⚡ Plasma <small style="font-size:0.7em;color:var(--text-muted)">(4. Zustand)</small></h2>
+      <div class="particles" aria-hidden="true">
+        <div class="particle" style="left:15%;top:25%"></div>
+        <div class="particle" style="left:55%;top:55%"></div>
+        <div class="particle" style="left:85%;top:20%"></div>
+        <div class="particle" style="left:40%;top:60%"></div>
+      </div>
+      <p class="desc">Bei sehr hohen Temperaturen werden Elektronen von den Atomen gelöst – das Gas wird elektrisch geladen.</p>
+      <ul>
+        <li><strong>Form:</strong> wie ein Gas, aber leuchtend</li>
+        <li><strong>Volumen:</strong> kein festes Volumen</li>
+        <li><strong>Teilchen:</strong> Ionen und freie Elektronen</li>
+        <li><strong>Bewegung:</strong> sehr schnell, energiereich</li>
+      </ul>
+      <div class="examples">Beispiele: Blitz, Sonne, Neonröhre, Flamme</div>
+    </article>
+  </div>
+
+  <div class="transitions">
+    <h2>🔄 Übergänge zwischen den Zuständen</h2>
+    <p style="color:var(--text-muted);margin-top:0;">Beim Erwärmen oder Abkühlen ändern Stoffe ihren Aggregatzustand. Das passiert immer bei einer bestimmten Temperatur.</p>
+    <div class="transition-grid">
+      <div class="transition-item">
+        <span class="arrow">🧊 → 💧</span>
+        <span class="name">Schmelzen</span>
+        <span class="ex">z. B. Eis wird zu Wasser bei 0&nbsp;°C</span>
+      </div>
+      <div class="transition-item">
+        <span class="arrow">💧 → 🧊</span>
+        <span class="name">Erstarren / Gefrieren</span>
+        <span class="ex">z. B. Wasser wird zu Eis</span>
+      </div>
+      <div class="transition-item">
+        <span class="arrow">💧 → 💨</span>
+        <span class="name">Verdampfen / Sieden</span>
+        <span class="ex">z. B. Wasser wird zu Wasserdampf bei 100&nbsp;°C</span>
+      </div>
+      <div class="transition-item">
+        <span class="arrow">💨 → 💧</span>
+        <span class="name">Kondensieren</span>
+        <span class="ex">z. B. Wasserdampf wird wieder zu Wasser</span>
+      </div>
+      <div class="transition-item">
+        <span class="arrow">🧊 → 💨</span>
+        <span class="name">Sublimieren</span>
+        <span class="ex">z. B. Trockeneis (CO₂) wird direkt zu Gas</span>
+      </div>
+      <div class="transition-item">
+        <span class="arrow">💨 → 🧊</span>
+        <span class="name">Resublimieren</span>
+        <span class="ex">z. B. Raureif aus Wasserdampf</span>
+      </div>
+    </div>
+  </div>
+
+  <div style="text-align:center; margin: 26px 0;">
+    <button class="btn big" onclick="switchTab('quiz')">🎯 Jetzt zum Quiz</button>
+  </div>
+
+</section>
+
+<!-- === Tab 2: Quiz === -->
+<section class="tab" id="tab-quiz">
+
+  <div class="quiz-intro" id="quiz-intro">
+    <h2>🎯 Quiz: Aggregatzustände</h2>
+    <p>Du bekommst <strong>5 zufällige Fragen</strong>. Wähle bei jeder Frage die richtige Antwort. Am Ende siehst du dein Ergebnis.</p>
+    <button class="btn big" onclick="startQuiz()">🚀 Quiz starten</button>
+  </div>
+
+  <div class="quiz-area" id="quiz-area" style="display:none;">
+    <div class="progress-bar">
+      <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+    </div>
+    <div class="q-number" id="q-number">Frage 1 von 5</div>
+    <p class="q-text" id="q-text">…</p>
+    <div class="options" id="options"></div>
+    <div class="quiz-controls">
+      <button class="btn secondary" onclick="cancelQuiz()">Abbrechen</button>
+      <button class="btn" id="btn-next" onclick="nextQuestion()" disabled>Weiter →</button>
+    </div>
+  </div>
+
+</section>
+
+<!-- === Tab 3: Auswertung === -->
+<section class="tab" id="tab-auswertung">
+  <div class="result-area" id="result-area"></div>
+</section>
+
+</main>
+
+<script>
+/* ===== Fragen-Pool ===== */
+const QUESTIONS = [
+  {
+    q: "Welcher Aggregatzustand wird beschrieben: feste Form, festes Volumen, Teilchen schwingen nur an ihrem Platz?",
+    options: ["fest", "flüssig", "gasförmig", "Plasma"],
+    correct: "fest",
+    explain: "Im festen Zustand sind die Teilchen in einem Gitter angeordnet und können nur schwingen."
+  },
+  {
+    q: "Welcher Aggregatzustand wird beschrieben: nimmt die Form des Gefäßes an, hat aber festes Volumen?",
+    options: ["fest", "flüssig", "gasförmig", "Plasma"],
+    correct: "flüssig",
+    explain: "Flüssigkeiten passen ihre Form dem Gefäß an, behalten aber ihr Volumen."
+  },
+  {
+    q: "Welcher Aggregatzustand wird beschrieben: kein festes Volumen, füllt den ganzen Raum aus?",
+    options: ["fest", "flüssig", "gasförmig", "Plasma"],
+    correct: "gasförmig",
+    explain: "Gase füllen den ganzen verfügbaren Raum aus und haben kein festes Volumen."
+  },
+  {
+    q: "Wasser bei −10 °C – in welchem Aggregatzustand liegt es vor?",
+    options: ["fest", "flüssig", "gasförmig", "Plasma"],
+    correct: "fest",
+    explain: "Wasser gefriert bei 0 °C. Bei −10 °C ist es also fest (Eis)."
+  },
+  {
+    q: "Wasser bei 25 °C – in welchem Aggregatzustand liegt es vor?",
+    options: ["fest", "flüssig", "gasförmig", "Plasma"],
+    correct: "flüssig",
+    explain: "Bei Zimmertemperatur (25 °C) ist Wasser flüssig."
+  },
+  {
+    q: "Wasser bei 120 °C (unter normalem Druck) – in welchem Aggregatzustand liegt es vor?",
+    options: ["fest", "flüssig", "gasförmig", "Plasma"],
+    correct: "gasförmig",
+    explain: "Wasser siedet bei 100 °C. Bei 120 °C ist es als Wasserdampf gasförmig."
+  },
+  {
+    q: "Wie heißt der Übergang von flüssig zu gasförmig?",
+    options: ["Verdampfen", "Kondensieren", "Schmelzen", "Sublimieren"],
+    correct: "Verdampfen",
+    explain: "Von flüssig zu gasförmig nennt man Verdampfen (oder Sieden)."
+  },
+  {
+    q: "Wie heißt der Übergang von fest zu flüssig?",
+    options: ["Schmelzen", "Erstarren", "Verdampfen", "Resublimieren"],
+    correct: "Schmelzen",
+    explain: "Von fest zu flüssig heißt Schmelzen, z. B. Eis wird zu Wasser."
+  },
+  {
+    q: "Wie heißt der Übergang von gasförmig zu flüssig?",
+    options: ["Kondensieren", "Verdampfen", "Sublimieren", "Schmelzen"],
+    correct: "Kondensieren",
+    explain: "Von gasförmig zu flüssig heißt Kondensieren, z. B. Wasserdampf wird zu Wasser."
+  },
+  {
+    q: "Wie heißt der Übergang von flüssig zu fest?",
+    options: ["Erstarren", "Schmelzen", "Verdampfen", "Sublimieren"],
+    correct: "Erstarren",
+    explain: "Von flüssig zu fest heißt Erstarren (oder Gefrieren), z. B. Wasser wird zu Eis."
+  },
+  {
+    q: "Wie heißt der direkte Übergang von fest zu gasförmig (ohne flüssige Phase)?",
+    options: ["Sublimieren", "Verdampfen", "Resublimieren", "Schmelzen"],
+    correct: "Sublimieren",
+    explain: "Sublimieren: fest geht direkt in gasförmig über, z. B. Trockeneis (CO₂)."
+  },
+  {
+    q: "Wie heißt der direkte Übergang von gasförmig zu fest?",
+    options: ["Resublimieren", "Kondensieren", "Erstarren", "Sublimieren"],
+    correct: "Resublimieren",
+    explain: "Resublimieren: gasförmig geht direkt in fest über, z. B. Raureif aus Wasserdampf."
+  },
+  {
+    q: "Welches Beispiel passt zu gasförmig?",
+    options: ["Wasserdampf", "Eis", "Honig", "Stein"],
+    correct: "Wasserdampf",
+    explain: "Wasserdampf ist gasförmig. Eis ist fest, Honig flüssig, Stein fest."
+  },
+  {
+    q: "Welches Beispiel passt zu flüssig?",
+    options: ["Honig", "Eis", "Sauerstoff", "Eisen bei Raumtemperatur"],
+    correct: "Honig",
+    explain: "Honig ist flüssig. Eis ist fest, Sauerstoff gasförmig, Eisen fest."
+  },
+  {
+    q: "Welches Beispiel passt zu fest?",
+    options: ["Salzkristall", "Wasser", "Luft", "Wasserdampf"],
+    correct: "Salzkristall",
+    explain: "Ein Salzkristall ist fest. Wasser ist flüssig, Luft und Wasserdampf gasförmig."
+  },
+  {
+    q: "In welchem Aggregatzustand liegt Stickstoff bei Raumtemperatur vor?",
+    options: ["gasförmig", "flüssig", "fest", "Plasma"],
+    correct: "gasförmig",
+    explain: "Stickstoff ist bei Raumtemperatur gasförmig (er ist Hauptbestandteil der Luft)."
+  },
+  {
+    q: "In welchem Aggregatzustand befindet sich ein Blitz?",
+    options: ["Plasma", "gasförmig", "flüssig", "fest"],
+    correct: "Plasma",
+    explain: "Ein Blitz ist Plasma – durch die enorme Hitze werden die Luftteilchen ionisiert."
+  },
+  {
+    q: "In welchem Aggregatzustand sind die Teilchen am weitesten voneinander entfernt?",
+    options: ["gasförmig", "flüssig", "fest", "Plasma"],
+    correct: "gasförmig",
+    explain: "Im gasförmigen Zustand sind die Teilchen am weitesten voneinander entfernt."
+  },
+  {
+    q: "Bei welchem Übergang wird Energie (Wärme) freigesetzt?",
+    options: ["Kondensieren", "Verdampfen", "Schmelzen", "Sublimieren"],
+    correct: "Kondensieren",
+    explain: "Beim Kondensieren wird Wärme an die Umgebung abgegeben. Schmelzen, Verdampfen und Sublimieren benötigen Energie."
+  },
+  {
+    q: "Bei welcher Temperatur schmilzt reines Eis (unter normalem Druck)?",
+    options: ["0 °C", "100 °C", "−10 °C", "25 °C"],
+    correct: "0 °C",
+    explain: "Reines Eis schmilzt bei 0 °C unter normalem Luftdruck."
+  }
+];
+
+/* ===== State ===== */
+let currentQuiz = [];      // 5 ausgewählte Fragen, jeweils mit gemischten Optionen
+let currentIndex = 0;
+let userAnswers = [];      // pro Frage: gewählte Antwort (string) oder null
+
+/* ===== Tab-Navigation ===== */
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  const btn = document.querySelector(`.tab-btn[data-tab="${name}"]`);
+  if (btn) btn.classList.add('active');
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+});
+
+/* ===== Quiz-Logik ===== */
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function startQuiz() {
+  // 5 zufällige Fragen ohne Dubletten
+  const picked = shuffle(QUESTIONS).slice(0, 5);
+  // Jede Frage bekommt gemischte Optionen
+  currentQuiz = picked.map(q => ({
+    ...q,
+    shuffledOptions: shuffle(q.options)
+  }));
+  currentIndex = 0;
+  userAnswers = new Array(5).fill(null);
+
+  document.getElementById('quiz-intro').style.display = 'none';
+  document.getElementById('quiz-area').style.display = 'block';
+  document.getElementById('tab-btn-result').style.display = 'none';
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = currentQuiz[currentIndex];
+  const total = currentQuiz.length;
+  document.getElementById('q-number').textContent = `Frage ${currentIndex + 1} von ${total}`;
+  document.getElementById('q-text').textContent = q.q;
+  document.getElementById('progress-fill').style.width = ((currentIndex) / total * 100) + '%';
+
+  const optsBox = document.getElementById('options');
+  optsBox.innerHTML = '';
+  q.shuffledOptions.forEach(opt => {
+    const b = document.createElement('button');
+    b.className = 'option';
+    b.textContent = opt;
+    if (userAnswers[currentIndex] === opt) b.classList.add('selected');
+    b.addEventListener('click', () => selectOption(opt));
+    optsBox.appendChild(b);
+  });
+
+  const nextBtn = document.getElementById('btn-next');
+  nextBtn.disabled = userAnswers[currentIndex] === null;
+  nextBtn.textContent = (currentIndex === total - 1) ? 'Auswerten ✓' : 'Weiter →';
+}
+
+function selectOption(opt) {
+  userAnswers[currentIndex] = opt;
+  // visuelles Update
+  document.querySelectorAll('#options .option').forEach(el => {
+    el.classList.toggle('selected', el.textContent === opt);
+  });
+  document.getElementById('btn-next').disabled = false;
+}
+
+function nextQuestion() {
+  if (currentIndex < currentQuiz.length - 1) {
+    currentIndex++;
+    renderQuestion();
+  } else {
+    showResults();
+  }
+}
+
+function cancelQuiz() {
+  if (confirm('Quiz wirklich abbrechen? Dein Fortschritt geht verloren.')) {
+    document.getElementById('quiz-area').style.display = 'none';
+    document.getElementById('quiz-intro').style.display = 'block';
+  }
+}
+
+/* ===== Auswertung ===== */
+function showResults() {
+  document.getElementById('progress-fill').style.width = '100%';
+  let correctCount = 0;
+  currentQuiz.forEach((q, i) => { if (userAnswers[i] === q.correct) correctCount++; });
+
+  const total = currentQuiz.length;
+  let smiley = '😞', msg = 'Üb noch ein bisschen!';
+  if (correctCount === total) { smiley = '🏆'; msg = 'Perfekt! Super gemacht!'; }
+  else if (correctCount >= 4) { smiley = '😄'; msg = 'Sehr gut!'; }
+  else if (correctCount === 3) { smiley = '🙂'; msg = 'Gut – noch ein bisschen üben.'; }
+  else if (correctCount === 2) { smiley = '😐'; msg = 'Schau dir die Lösungen genau an.'; }
+
+  let html = `
+    <div class="score-banner">
+      <div class="smiley">${smiley}</div>
+      <div class="big-score">${correctCount} von ${total} richtig</div>
+      <div>${msg}</div>
+    </div>
+    <h3>📋 Deine Antworten im Überblick</h3>
+    <table class="result-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Frage</th>
+          <th>Deine Antwort</th>
+          <th>Richtige Antwort</th>
+          <th>Ergebnis</th>
+        </tr>
+      </thead>
+      <tbody>
+  `;
+
+  currentQuiz.forEach((q, i) => {
+    const userAns = userAnswers[i] || '(keine Antwort)';
+    const isCorrect = userAns === q.correct;
+    html += `
+      <tr class="${isCorrect ? 'correct' : 'wrong'}">
+        <td><strong>${i + 1}</strong></td>
+        <td>${escapeHtml(q.q)}</td>
+        <td>${escapeHtml(userAns)}</td>
+        <td><strong>${escapeHtml(q.correct)}</strong>
+          ${!isCorrect ? `<div class="explain">💡 ${escapeHtml(q.explain)}</div>` : ''}
+        </td>
+        <td>${isCorrect ? '<span class="ok-icon">✅</span>' : '<span class="err-icon">❌</span>'}</td>
+      </tr>
+    `;
+  });
+
+  html += `
+      </tbody>
+    </table>
+    <div class="actions-row">
+      <button class="btn" onclick="restartQuiz()">🔄 Nochmal versuchen</button>
+      <button class="btn secondary" onclick="window.print()">🖨️ Drucken / PDF</button>
+      <button class="btn secondary" onclick="switchTab('lernen')">📘 Zurück zum Lernteil</button>
+    </div>
+  `;
+
+  document.getElementById('result-area').innerHTML = html;
+  document.getElementById('tab-btn-result').style.display = 'inline-block';
+  document.getElementById('quiz-area').style.display = 'none';
+  document.getElementById('quiz-intro').style.display = 'block';
+  switchTab('auswertung');
+}
+
+function restartQuiz() {
+  switchTab('quiz');
+  startQuiz();
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, c => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[c]));
+}
+</script>
+
+</body>
+</html>
